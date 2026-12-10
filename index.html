@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PORSIKATING — Porsi Hemat & Nutrisi Kantin Tanggal Tua</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ==================== AUTH VIEW ==================== -->
+  <section id="auth-view" class="auth-view">
+    <div class="auth-wrapper">
+      <div class="auth-brand-panel">
+        <div class="brand-badge">
+          <span class="brand-icon" aria-hidden="true">🍱</span>
+          <span>PORSIKATING</span>
+        </div>
+        <h1>Survive Tanggal Tua Tetap Bergizi &amp; Hemat.</h1>
+        <p class="auth-subtitle">
+          Asisten pintar mahasiswa untuk merencanakan porsi makan warteg &amp; kantin kampus
+          menggunakan <strong>Greedy Algorithm</strong>—memaksimalkan nutrisi (1.500–2.000 Kkal)
+          sesuai sisa saldo menuju kiriman.
+        </p>
+
+        <ul class="auth-highlights">
+          <li>
+            <span class="highlight-dot"></span>
+            <div>
+              <strong>Smart Menu Generator</strong>
+              <span>Kombinasi Pagi, Siang &amp; Malam otomatis sesuai budget harian.</span>
+            </div>
+          </li>
+          <li>
+            <span class="highlight-dot"></span>
+            <div>
+              <strong>Mode Survival Tanggal Tua</strong>
+              <span>Filter paket ekstrem hemat saat saldo harian kritis (&lt; Rp15.000).</span>
+            </div>
+          </li>
+          <li>
+            <span class="highlight-dot"></span>
+            <div>
+              <strong>Katalog &amp; Tracker Pengeluaran</strong>
+              <span>Catat makan harian &amp; pantau sisa saldo real-time di browser.</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist">
+          <button
+            type="button"
+            id="tab-login"
+            class="auth-tab active"
+            role="tab"
+            aria-selected="true"
+            data-auth-tab="login"
+          >
+            Masuk
+          </button>
+          <button
+            type="button"
+            id="tab-register"
+            class="auth-tab"
+            role="tab"
+            aria-selected="false"
+            data-auth-tab="register"
+          >
+            Daftar Akun
+          </button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="auth-form active" novalidate>
+          <div class="form-header">
+            <h2>Selamat Datang Kembali</h2>
+            <p>Masuk menggunakan NIM/Username atau Email terdaftar.</p>
+          </div>
+
+          <div class="form-group">
+            <label for="login-identifier">NIM / Username / Email</label>
+            <input
+              type="text"
+              id="login-identifier"
+              placeholder="Contoh: 2301020045 atau budi@kampus.ac.id"
+              autocomplete="username"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input
+              type="password"
+              id="login-password"
+              placeholder="Masukkan password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <p id="login-error" class="form-error" hidden></p>
+
+          <button type="submit" class="btn btn-primary btn-full">
+            Masuk ke Dashboard
+          </button>
+
+          <div class="auth-divider">
+            <span>atau untuk penguji / demo cepat</span>
+          </div>
+
+          <button type="button" id="btn-guest-login" class="btn btn-demo btn-full">
+            <span>⚡</span> Login sebagai Tamu (Demo)
+          </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="auth-form" novalidate>
+          <div class="form-header">
+            <h2>Buat Akun Mahasiswa</h2>
+            <p>Data disimpan lokal di browser kamu (localStorage).</p>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-fullname">Nama Lengkap</label>
+            <input
+              type="text"
+              id="reg-fullname"
+              placeholder="Contoh: Andi Pratama"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="reg-username">NIM / Username</label>
+            <input
+              type="text"
+              id="reg-username"
+              placeholder="Contoh: 2405110012"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="reg-email">Email</label>
+            <input
+              type="email"
+              id="reg-email"
+              placeholder="Contoh: andi@student.ac.id"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="reg-password">Password</label>
+            <input
+              type="password"
+              id="reg-password"
+              placeholder="Minimal 4 karakter"
+              minlength="4"
+              required
+            />
+          </div>
+
+          <p id="register-error" class="form-error" hidden></p>
+
+          <button type="submit" class="btn btn-primary btn-full">
+            Daftar &amp; Masuk
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== DASHBOARD VIEW ==================== -->
+  <div id="dashboard-view" class="dashboard-view" hidden>
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="container header-inner">
+        <div class="header-brand">
+          <span class="brand-icon-sm" aria-hidden="true">🍱</span>
+          <div>
+            <span class="brand-title">PORSIKATING</span>
+            <span class="brand-sub">Smart Warteg Planner</span>
+          </div>
+        </div>
+
+        <nav class="header-nav" aria-label="Navigasi Utama">
+          <button type="button" class="nav-pill active" data-section="planner">
+            Kalkulator Menu
+          </button>
+          <button type="button" class="nav-pill" data-section="catalog">
+            Katalog Warteg
+          </button>
+          <button type="button" class="nav-pill" data-section="tracker">
+            Riwayat Tracker
+          </button>
+        </nav>
+
+        <div class="header-user">
+          <div class="user-info">
+            <span id="header-user-name" class="user-name">Mahasiswa</span>
+            <span id="header-user-meta" class="user-meta">NIM</span>
+          </div>
+          <button type="button" id="btn-logout" class="btn btn-outline btn-sm">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- Survival Alert Banner (appears when budget < Rp15.000/hari or survival active) -->
+      <div id="survival-banner" class="survival-banner" hidden>
+        <div class="survival-banner-text">
+          <span class="survival-icon" aria-hidden="true">🚨</span>
+          <div>
+            <strong id="survival-banner-title">Peringatan Tanggal Tua!</strong>
+            <p id="survival-banner-desc">
+              Budget harian kamu di bawah Rp15.000/hari. Aktifkan Mode Survival untuk paket paling hemat.
+            </p>
+          </div>
+        </div>
+        <button type="button" id="btn-toggle-survival-banner" class="btn btn-survival">
+          Aktifkan Mode Survival
+        </button>
+      </div>
+
+      <!-- Quick Summary Cards -->
+      <section class="stats-grid" aria-label="Ringkasan Keuangan dan Nutrisi">
+        <article class="stat-card">
+          <span class="stat-label">Sisa Saldo Saat Ini</span>
+          <strong id="stat-saldo" class="stat-value">Rp 0</strong>
+          <span id="stat-days-label" class="stat-note">Untuk 0 hari ke depan</span>
+        </article>
+
+        <article class="stat-card stat-highlight">
+          <span class="stat-label">Batas Budget Harian</span>
+          <strong id="stat-daily-budget" class="stat-value">Rp 0</strong>
+          <span id="stat-budget-status" class="stat-note">Masukkan saldo &amp; hari</span>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">Pengeluaran Hari Ini</span>
+          <strong id="stat-spent-today" class="stat-value">Rp 0</strong>
+          <span id="stat-calories-today" class="stat-note">0 Kkal tercatat hari ini</span>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">Mode Aktif</span>
+          <strong id="stat-mode-label" class="stat-value mode-normal">Normal Greedy</strong>
+          <span id="stat-mode-note" class="stat-note">Prioritas Rasio Kalori/Rp</span>
+        </article>
+      </section>
+
+      <!-- SECTION 1: SMART MENU GENERATOR -->
+      <section id="section-planner" class="tab-section active">
+        <div class="planner-grid">
+          <!-- Left: Budget Calculator Form -->
+          <div class="card calculator-card">
+            <div class="card-head">
+              <div>
+                <h2>Kalkulator Budget Makan</h2>
+                <p>Hitung batas harian &amp; susun menu otomatis dengan Greedy Algorithm.</p>
+              </div>
+            </div>
+
+            <form id="budget-form" class="budget-form">
+              <div class="form-group">
+                <label for="input-saldo">Sisa Saldo / Uang (Rp)</label>
+                <div class="input-prefix-wrap">
+                  <span class="input-prefix">Rp</span>
+                  <input
+                    type="number"
+                    id="input-saldo"
+                    min="0"
+                    step="500"
+                    placeholder="150000"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="input-days">Sisa Hari Menuju Kiriman (Hari)</label>
+                <div class="input-suffix-wrap">
+                  <input
+                    type="number"
+                    id="input-days"
+                    min="1"
+                    max="90"
+                    placeholder="7"
+                    required
+                  />
+                  <span class="input-suffix">Hari</span>
+                </div>
+              </div>
+
+              <div class="preset-row">
+                <span class="preset-label">Simulasi Cepat:</span>
+                <button type="button" class="chip-btn" data-preset-saldo="300000" data-preset-days="10">
+                  Aman (300rb / 10hr)
+                </button>
+                <button type="button" class="chip-btn" data-preset-saldo="120000" data-preset-days="10">
+                  Kritis (120rb / 10hr)
+                </button>
+                <button type="button" class="chip-btn" data-preset-saldo="60000" data-preset-days="6">
+                  Darurat (60rb / 6hr)
+                </button>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-full">
+                  <span>🧠</span> Hitung &amp; Susun Menu Greedy
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-survival-mode"
+                  class="btn btn-survival-outline btn-full"
+                >
+                  <span>🛡️</span> <span id="btn-survival-text">Aktifkan Mode Survival</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- Greedy Explanation Box -->
+            <div id="greedy-info-box" class="greedy-info-box">
+              <div class="greedy-info-title">
+                <span>⚙️ Cara Kerja Greedy Algorithm</span>
+              </div>
+              <p id="greedy-explanation">
+                Algoritma mengurutkan menu warteg berdasarkan rasio <strong>Kalori per Rupiah</strong> tertinggi,
+                lalu mengisi jatah makan Pagi, Siang, dan Malam hingga target <strong>1.500–2.000 Kkal</strong>
+                tanpa melebihi batas budget harian.
+              </p>
+            </div>
+          </div>
+
+          <!-- Right: Generated Menu Output -->
+          <div class="recommendation-area">
+            <div class="card summary-output-card">
+              <div class="output-header">
+                <div>
+                  <h2>Rekomendasi Menu Hari Ini</h2>
+                  <p id="plan-subtitle">Kombinasi Pagi, Siang &amp; Malam hasil optimasi Greedy.</p>
+                </div>
+                <button type="button" id="btn-regenerate" class="btn btn-outline btn-sm">
+                  ↻ Susun Ulang
+                </button>
+              </div>
+
+              <div class="daily-metrics">
+                <div class="metric-pill">
+                  <span>Total Biaya Harian</span>
+                  <strong id="rec-total-cost">Rp 0</strong>
+                </div>
+                <div class="metric-pill">
+                  <span>Sisa Uang Harian</span>
+                  <strong id="rec-daily-remaining">Rp 0</strong>
+                </div>
+                <div class="metric-pill">
+                  <span>Total Kalori</span>
+                  <strong id="rec-total-calories">0 Kkal</strong>
+                </div>
+              </div>
+
+              <!-- Calorie Target Progress Bar -->
+              <div class="calorie-progress-wrap">
+                <div class="calorie-progress-labels">
+                  <span>Target Nutrisi Harian (1.500 – 2.000 Kkal)</span>
+                  <span id="calorie-status-badge" class="badge badge-neutral">Menunggu</span>
+                </div>
+                <div class="progress-track">
+                  <div id="calorie-progress-bar" class="progress-fill" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3 Meal Cards: Pagi, Siang, Malam -->
+            <div id="meal-cards-grid" class="meal-cards-grid">
+              <!-- Populated dynamically by script.js -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: KATALOG MENU WARTEG -->
+      <section id="section-catalog" class="tab-section" hidden>
+        <div class="card">
+          <div class="catalog-header">
+            <div>
+              <h2>Direktori Katalog Menu Warteg &amp; Kantin</h2>
+              <p>Daftar harga, kalori, dan efisiensi nutrisi menu sekitar kampus.</p>
+            </div>
+            <button type="button" id="btn-toggle-add-menu" class="btn btn-primary btn-sm">
+              + Tambah Menu Custom
+            </button>
+          </div>
+
+          <!-- Add Custom Menu Collapsible Form -->
+          <form id="add-menu-form" class="add-menu-form" hidden>
+            <div class="add-menu-grid">
+              <div class="form-group">
+                <label for="new-menu-name">Nama Menu</label>
+                <input type="text" id="new-menu-name" placeholder="Contoh: Nasi Tongkol" required />
+              </div>
+              <div class="form-group">
+                <label for="new-menu-category">Kategori</label>
+                <select id="new-menu-category">
+                  <option value="Karbohidrat">Karbohidrat</option>
+                  <option value="Lauk Hewani">Lauk Hewani</option>
+                  <option value="Lauk Nabati">Lauk Nabati</option>
+                  <option value="Sayuran">Sayuran</option>
+                  <option value="Pelengkap">Pelengkap</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="new-menu-price">Harga (Rp)</label>
+                <input type="number" id="new-menu-price" min="500" step="500" placeholder="5000" required />
+              </div>
+              <div class="form-group">
+                <label for="new-menu-calories">Kalori (Kkal)</label>
+                <input type="number" id="new-menu-calories" min="20" step="10" placeholder="220" required />
+              </div>
+            </div>
+            <div class="add-menu-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Simpan Menu</button>
+              <button type="button" id="btn-cancel-add-menu" class="btn btn-outline btn-sm">Batal</button>
+            </div>
+          </form>
+
+          <!-- Search & Filter Controls -->
+          <div class="catalog-controls">
+            <div class="search-box">
+              <span aria-hidden="true">🔍</span>
+              <input
+                type="search"
+                id="catalog-search"
+                placeholder="Cari menu warteg (misal: tempe, ayam, sayur)..."
+              />
+            </div>
+
+            <div class="filter-group">
+              <select id="catalog-price-filter" aria-label="Filter Harga">
+                <option value="all">Semua Harga</option>
+                <option value="cheap">Sangat Hemat (≤ Rp4.000)</option>
+                <option value="mid">Terjangkau (Rp4.500 – Rp7.000)</option>
+                <option value="high">Spesial (&gt; Rp7.000)</option>
+              </select>
+
+              <select id="catalog-category-filter" aria-label="Filter Kategori">
+                <option value="all">Semua Kategori</option>
+                <option value="Karbohidrat">Karbohidrat</option>
+                <option value="Lauk Hewani">Lauk Hewani</option>
+                <option value="Lauk Nabati">Lauk Nabati</option>
+                <option value="Sayuran">Sayuran</option>
+                <option value="Pelengkap">Pelengkap</option>
+              </select>
+
+              <select id="catalog-sort" aria-label="Urutkan Menu">
+                <option value="efficiency">Rasio Kalori/Rp Terbaik</option>
+                <option value="price-asc">Harga Termurah</option>
+                <option value="price-desc">Harga Termahal</option>
+                <option value="calories-desc">Kalori Tertinggi</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="catalog-count" class="catalog-count">Menampilkan 0 menu</div>
+
+          <div id="catalog-grid" class="catalog-grid">
+            <!-- Populated dynamically by script.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: TRACKER PENGELUARAN HARIAN -->
+      <section id="section-tracker" class="tab-section" hidden>
+        <div class="card">
+          <div class="tracker-header">
+            <div>
+              <h2>Tracker Pengeluaran &amp; Riwayat Makan</h2>
+              <p>Setiap menu yang kamu pilih akan memotong saldo &amp; tercatat di sini.</p>
+            </div>
+            <button type="button" id="btn-clear-history" class="btn btn-outline btn-sm">
+              Bersihkan Riwayat
+            </button>
+          </div>
+
+          <div class="tracker-summary-row">
+            <div class="tracker-stat">
+              <span>Total Transaksi</span>
+              <strong id="tracker-total-count">0x</strong>
+            </div>
+            <div class="tracker-stat">
+              <span>Total Pengeluaran Tercatat</span>
+              <strong id="tracker-total-spent">Rp 0</strong>
+            </div>
+            <div class="tracker-stat">
+              <span>Total Kalori Tercatat</span>
+              <strong id="tracker-total-calories">0 Kkal</strong>
+            </div>
+          </div>
+
+          <div id="tracker-list" class="tracker-list">
+            <!-- Populated dynamically by script.js -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-bottom-nav" aria-label="Navigasi Mobile">
+      <button type="button" class="mobile-nav-btn active" data-section="planner">
+        <span aria-hidden="true">🧠</span>
+        <span>Kalkulator</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-section="catalog">
+        <span aria-hidden="true">🍲</span>
+        <span>Katalog</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-section="tracker">
+        <span aria-hidden="true">📒</span>
+        <span>Tracker</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
