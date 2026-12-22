@@ -9,16 +9,17 @@
   const STORAGE_KEYS = {
     USERS: "porsikating_users",
     SESSION: "porsikating_session",
-    MENUS: "porsikating_menus_v1",
+    MENUS: "porsikating_menus_v2",
     USER_DATA: "porsikating_user_data"
   };
+  const LEGACY_MENUS_KEY = "porsikating_menus_v1";
 
   const SURVIVAL_THRESHOLD = 15000; // < Rp15.000/hari dianggap kondisi tanggal tua kritis
   const CALORIE_MIN = 1500;
   const CALORIE_MAX = 2000;
   const CALORIE_IDEAL_STOP = 1850;
 
-  // ==================== DEFAULT DUMMY WARTEG MENU (20 ITEM) ====================
+  // ==================== DEFAULT DUMMY WARTEG MENU ====================
   const DEFAULT_MENUS = [
     {
       id: "m1",
@@ -38,19 +39,12 @@
     },
     {
       id: "m3",
-      name: "Nasi Uduk Kantin",
+      name: "Nasi Kuning Pagi",
       category: "Karbohidrat",
       price: 5000,
       calories: 360,
-      survivalFriendly: true
-    },
-    {
-      id: "m4",
-      name: "Mie Goreng Warteg",
-      category: "Karbohidrat",
-      price: 4500,
-      calories: 380,
-      survivalFriendly: true
+      survivalFriendly: true,
+      mealTimes: ["pagi", "siang"]
     },
     {
       id: "m5",
@@ -179,6 +173,60 @@
       price: 10000,
       calories: 360,
       survivalFriendly: false
+    },
+    {
+      id: "m21",
+      name: "Ayam Geprek + Nasi",
+      category: "Lauk Hewani",
+      price: 12000,
+      calories: 560,
+      survivalFriendly: false,
+      mealTimes: ["siang", "malam"]
+    },
+    {
+      id: "m22",
+      name: "Nasi Padang Ayam Rendang",
+      category: "Lauk Hewani",
+      price: 14000,
+      calories: 650,
+      survivalFriendly: false,
+      mealTimes: ["siang", "malam"]
+    },
+    {
+      id: "m23",
+      name: "Nasi Putih + Ayam Bakar",
+      category: "Lauk Hewani",
+      price: 12000,
+      calories: 520,
+      survivalFriendly: false,
+      mealTimes: ["siang", "malam"]
+    },
+    {
+      id: "m24",
+      name: "Nasi Kuning Pagi + Telur",
+      category: "Karbohidrat",
+      price: 6500,
+      calories: 430,
+      survivalFriendly: true,
+      mealTimes: ["pagi"]
+    },
+    {
+      id: "m25",
+      name: "Roti Telur",
+      category: "Karbohidrat",
+      price: 6000,
+      calories: 340,
+      survivalFriendly: true,
+      mealTimes: ["pagi"]
+    },
+    {
+      id: "m26",
+      name: "Bubur Ayam",
+      category: "Karbohidrat",
+      price: 8000,
+      calories: 330,
+      survivalFriendly: false,
+      mealTimes: ["pagi"]
     }
   ];
 
@@ -348,9 +396,18 @@
   function initMenus() {
     const stored = readStorage(STORAGE_KEYS.MENUS, null);
     if (Array.isArray(stored) && stored.length >= 15) {
-      menus = stored;
+      menus = stored.filter(
+        (item) =>
+          item.id !== "m4" &&
+          String(item.name || "").toLowerCase() !== "mie goreng warteg"
+      );
+      writeStorage(STORAGE_KEYS.MENUS, menus);
     } else {
-      menus = DEFAULT_MENUS.slice();
+      const legacyMenus = readStorage(LEGACY_MENUS_KEY, []);
+      const customMenus = Array.isArray(legacyMenus)
+        ? legacyMenus.filter((item) => !/^m(?:[1-9]|1\d|20)$/.test(item.id))
+        : [];
+      menus = [...DEFAULT_MENUS, ...customMenus];
       writeStorage(STORAGE_KEYS.MENUS, menus);
     }
   }
@@ -581,12 +638,8 @@
   }
 
   /**
-   * Greedy Algorithm:
-   * - Menghitung efisiensi kalori per rupiah = calories / price.
-   * - Mode Normal: urutkan berdasarkan rasio kalori/rupiah terbaik (descending), tie-break harga termurah.
-   * - Mode Survival: filter item hemat (survivalFriendly / <= Rp5.000), urutkan harga termurah (ascending), tie-break rasio terbaik.
-   * - Menyusun 3 waktu makan (Pagi, Siang, Malam) agar tidak melebihi dailyBudget
-   *   dan berusaha mencapai standar kalori harian 1.500 - 2.000 Kkal.
+   * Menyusun 3 waktu makan dengan prioritas:
+   * karbohidrat -> protein -> sayur -> pelengkap, lalu mengisi sampai target.
    */
   function generateGreedyMealPlan(dailyBudget, menuPool, isSurvival, seed = 0) {
     const slots = ["pagi", "siang", "malam"];
@@ -606,7 +659,7 @@
       ? menuPool.filter((m) => m.survivalFriendly || m.price <= 5000)
       : menuPool.slice();
 
-    // 2. Compute Greedy metric & sort
+    // 2. Compute Greedy metric
     const sorted = candidates
       .map((item, idx) => ({
         ...item,
@@ -615,15 +668,32 @@
       }))
       .sort((a, b) => {
         if (isSurvival) {
-          // Survival: cheapest first, then best calorie/rupiah ratio
           if (a.price !== b.price) return a.price - b.price;
           return b.ratio - a.ratio;
         }
-        // Normal Greedy: highest calorie/rupiah ratio first (plus tiny seed rotation on regenerate)
         const diff = (b.ratio + b.tieNoise) - (a.ratio + a.tieNoise);
         if (Math.abs(diff) > 0.0005) return diff;
         return a.price - b.price;
       });
+
+    const rotateForSlot = (pool, slot) => {
+      if (pool.length === 0 || seed === 0) return pool;
+      const slotIndex = slots.indexOf(slot);
+      const hashItem = (item) => {
+        let hash = seed * 1009 + slotIndex * 917;
+        const key = `${slot}:${item.id}`;
+        for (let i = 0; i < key.length; i++) {
+          hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+        }
+        return hash;
+      };
+      const shuffled = [...pool].sort((a, b) => hashItem(a) - hashItem(b));
+      const offset = (seed + slotIndex) % shuffled.length;
+      return [
+        ...shuffled.slice(offset),
+        ...shuffled.slice(0, offset)
+      ];
+    };
 
     let remainingBudget = dailyBudget;
     let totalCalories = 0;
@@ -638,44 +708,97 @@
         0
       );
 
-    // Phase 1: Greedily allocate 1 Karbohidrat base per meal slot if affordable
+    const canPick = (item, slot, enforceVariety) => {
+      if (item.price > remainingBudget) return false;
+      if (totalCalories + item.calories > CALORIE_MAX) return false;
+      if (item.mealTimes && !item.mealTimes.includes(slot)) return false;
+      if (meals[slot].some((i) => i.id === item.id)) return false;
+
+      const repeatLimit =
+        item.category === "Karbohidrat"
+          ? 2
+          : isSurvival
+            ? Math.max(1, Number(item.repeatLimit) || 2)
+            : 1;
+      if (enforceVariety && countItemToday(item.id) >= repeatLimit) return false;
+
+      const carbsInSlot = meals[slot].filter(
+        (i) => i.category === "Karbohidrat"
+      ).length;
+      if (item.category === "Karbohidrat" && carbsInSlot >= 1) return false;
+
+      return true;
+    };
+
+    const findForSlot = (slot, categoryGroup, enforceVariety = true) => {
+      const isGroupMatch = (item) => {
+        if (categoryGroup === "protein") {
+          return item.category === "Lauk Nabati" || item.category === "Lauk Hewani";
+        }
+        if (categoryGroup === "vegetable") {
+          return item.category === "Sayuran";
+        }
+        return item.category === categoryGroup;
+      };
+
+      return rotateForSlot(sorted, slot).find(
+        (item) => isGroupMatch(item) && canPick(item, slot, enforceVariety)
+      );
+    };
+
+    const addItem = (slot, item) => {
+      if (!item) return false;
+      meals[slot].push(item);
+      remainingBudget -= item.price;
+      totalCalories += item.calories;
+      return true;
+    };
+
+    // Phase 1: satu karbohidrat per waktu makan
     const carbs = sorted.filter((item) => item.category === "Karbohidrat");
+    const proteins = sorted.filter(
+      (item) =>
+        item.category === "Lauk Nabati" || item.category === "Lauk Hewani"
+    );
     const minCarbPrice = carbs.length
       ? Math.min(...carbs.map((c) => c.price))
       : Infinity;
+    const minProteinPrice = proteins.length
+      ? Math.min(...proteins.map((p) => p.price))
+      : 0;
+    const carbBudgetCap = dailyBudget - minProteinPrice * slots.length;
+    let allocatedCarbCost = 0;
 
-    for (let idx = 0; idx < slots.length; idx++) {
-      const slot = slots[idx];
+    slots.forEach((slot, idx) => {
       const remainingSlotsAfterThis = slots.length - 1 - idx;
-
-      // Keep enough reserve for remaining meal slots if possible
-      const chosenCarb = carbs.find((c) => {
-        if (c.price > remainingBudget) return false;
-        // Avoid repeating exact same carb 3x unless survival mode or very tight budget
-        if (!isSurvival && countItemToday(c.id) >= 2 && carbs.length > 1) {
-          return false;
-        }
-        const budgetAfter = remainingBudget - c.price;
-        if (
-          remainingSlotsAfterThis > 0 &&
-          dailyBudget >= minCarbPrice * 3 &&
-          budgetAfter < remainingSlotsAfterThis * minCarbPrice
-        ) {
+      const candidate = rotateForSlot(carbs, slot).find((c) => {
+        if (!canPick(c, slot, true)) return false;
+        const projectedCarbCost =
+          allocatedCarbCost +
+          c.price +
+          remainingSlotsAfterThis * minCarbPrice;
+        if (projectedCarbCost > carbBudgetCap) {
           return false;
         }
         return true;
       });
-
-      if (chosenCarb && totalCalories + chosenCarb.calories <= CALORIE_MAX) {
-        meals[slot].push(chosenCarb);
-        remainingBudget -= chosenCarb.price;
-        totalCalories += chosenCarb.calories;
+      if (addItem(slot, candidate)) {
+        allocatedCarbCost += candidate.price;
       }
-    }
+    });
 
-    // Phase 2: Greedily add protein, veggies, and side dishes up to target 1.500 - 2.000 Kkal
-    const nonCarbs = sorted.filter((item) => item.category !== "Karbohidrat");
-    const fillPool = nonCarbs.length ? [...nonCarbs, ...sorted] : sorted;
+    // Phase 2: pastikan tiap slot punya sumber protein
+    slots.forEach((slot) => {
+      addItem(slot, findForSlot(slot, "protein"));
+    });
+
+    // Phase 3: pastikan tiap slot punya sayuran bila budget memungkinkan
+    slots.forEach((slot) => {
+      addItem(slot, findForSlot(slot, "vegetable"));
+    });
+
+    // Phase 4: isi kalori sampai target dengan pilihan sehat dan beragam
+    const fillPool = sorted.filter((item) => item.category !== "Karbohidrat");
 
     let guard = 0;
     while (totalCalories < CALORIE_IDEAL_STOP && guard < 30) {
@@ -694,36 +817,13 @@
       // Max 4 items per meal slot so meals stay realistic
       if (meals[targetSlot].length >= 4) break;
 
-      const canPick = (item, enforceVariety) => {
-        if (item.price > remainingBudget) return false;
-        if (totalCalories + item.calories > CALORIE_MAX) return false;
-
-        // Avoid duplicate item inside the same meal slot
-        const alreadyInSlot = meals[targetSlot].some((i) => i.id === item.id);
-        if (alreadyInSlot) return false;
-
-        // Limit carb count per slot to max 1 unless calories still critically low
-        const carbsInSlot = meals[targetSlot].filter(
-          (i) => i.category === "Karbohidrat"
-        ).length;
-        if (item.category === "Karbohidrat" && carbsInSlot >= 1) return false;
-
-        if (enforceVariety && !isSurvival && countItemToday(item.id) >= 2) {
-          return false;
-        }
-
-        return true;
-      };
-
+      const rotatedFillPool = rotateForSlot(fillPool, targetSlot);
       const candidate =
-        fillPool.find((item) => canPick(item, true)) ||
-        fillPool.find((item) => canPick(item, false));
+        rotatedFillPool.find((item) => canPick(item, targetSlot, true)) ||
+        rotatedFillPool.find((item) => canPick(item, targetSlot, false));
 
       if (!candidate) break;
-
-      meals[targetSlot].push(candidate);
-      remainingBudget -= candidate.price;
-      totalCalories += candidate.calories;
+      addItem(targetSlot, candidate);
     }
 
     const totalCost = dailyBudget - remainingBudget;
@@ -785,7 +885,7 @@
       els.btnSurvivalText.textContent = "Nonaktifkan Mode Survival";
       els.btnSurvivalMode.classList.add("is-active");
       els.greedyExplanation.innerHTML =
-        "<strong>Mode Survival Aktif:</strong> Sistem memfilter menu darurat paling ekonomis (nasi, tempe, tahu, sayur) dan mengurutkan dari <strong>harga termurah</strong> agar saldo kamu cukup bertahan sampai hari terakhir.";
+        "<strong>Mode Survival Aktif:</strong> Sistem tetap menyusun nasi/karbohidrat, protein, dan sayur dengan harga paling ekonomis agar saldo cukup bertahan sampai hari terakhir.";
       els.planSubtitle.textContent =
         "Paket darurat paling hemat untuk bertahan sampai kiriman tiba.";
     } else {
@@ -795,7 +895,7 @@
       els.btnSurvivalText.textContent = "Aktifkan Mode Survival";
       els.btnSurvivalMode.classList.remove("is-active");
       els.greedyExplanation.innerHTML =
-        "Algoritma mengurutkan menu warteg berdasarkan rasio <strong>Kalori per Rupiah</strong> tertinggi, lalu mengisi jatah makan Pagi, Siang, dan Malam hingga target <strong>1.500–2.000 Kkal</strong> tanpa melebihi batas budget harian.";
+        "Sistem menyusun <strong>karbohidrat + protein + sayur</strong> untuk Pagi, Siang, dan Malam, lalu mengisi sisanya sampai target <strong>1.500–2.000 Kkal</strong> tanpa melewati budget harian.";
       els.planSubtitle.textContent =
         "Kombinasi Pagi, Siang & Malam hasil optimasi Greedy.";
     }
